@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema Académico</title>
+  <style>
+    :root { --navy:#172554; --blue:#2563eb; --bg:#f3f6fb; --text:#172033; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial, sans-serif; background:var(--bg); color:var(--text); }
+    header { background:linear-gradient(120deg,#172554,#2563eb); color:white; padding:30px 20px; }
+    .wrap { max-width:1100px; margin:auto; padding:0 18px; }
+    header h1 { margin:0 0 8px; font-size:30px; }
+    header p { margin:0; opacity:.9; }
+    main { padding:26px 0 45px; }
+    .grid { display:grid; grid-template-columns: minmax(280px, .85fr) minmax(0, 1.5fr); gap:20px; align-items:start; }
+    .card { background:white; border-radius:16px; padding:22px; box-shadow:0 8px 25px rgba(20,35,70,.07); }
+    h2 { margin:0 0 18px; font-size:20px; }
+    label { display:block; margin:13px 0 6px; font-weight:600; font-size:14px; }
+    input { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:9px; font-size:15px; }
+    input:focus { outline:2px solid #bfdbfe; border-color:var(--blue); }
+    .three { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+    button { border:0; border-radius:9px; padding:12px 16px; font-weight:700; cursor:pointer; }
+    .primary { width:100%; margin-top:18px; color:white; background:var(--blue); }
+    .secondary { color:#334155; background:#e2e8f0; }
+    .danger { color:#991b1b; background:#fee2e2; }
+    .actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:16px; }
+    .flash { padding:11px 13px; border-radius:9px; margin-bottom:12px; font-size:14px; }
+    .success { background:#dcfce7; color:#166534; }
+    .error { background:#fee2e2; color:#991b1b; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px; }
+    .stat { background:#f8fafc; padding:13px; border-radius:11px; border:1px solid #e2e8f0; }
+    .stat small { display:block; color:#64748b; margin-bottom:5px; }
+    .stat strong { font-size:23px; }
+    .table-wrap { overflow-x:auto; }
+    table { border-collapse:collapse; width:100%; min-width:650px; font-size:13px; }
+    th,td { padding:11px 9px; text-align:left; border-bottom:1px solid #e2e8f0; }
+    th { background:#f8fafc; color:#475569; }
+    .status { display:inline-block; padding:5px 8px; border-radius:20px; font-size:12px; font-weight:700; }
+    .ok { background:#dcfce7; color:#166534; }
+    .bad { background:#fee2e2; color:#991b1b; }
+    .recovery { background:#fef3c7; color:#92400e; }
+    .empty { color:#64748b; text-align:center; padding:30px 10px; }
+    footer { text-align:center; color:#64748b; font-size:12px; padding:0 15px 24px; }
+    @media(max-width:800px) { .grid { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(2,1fr); } }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Sistema Académico</h1>
+    <p>Registro de estudiantes y control de rendimiento académico</p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="grid">
+    <section class="card">
+      <h2>Registrar estudiante</h2>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="POST" action="{{ url_for('index') }}">
+        <label for="nombre">Nombre del estudiante</label>
+        <input id="nombre" name="nombre" type="text" placeholder="Ej. Ana Pérez" required>
+        <label>Notas (sobre 10)</label>
+        <div class="three">
+          <input name="nota1" type="number" min="0" max="10" step="0.01" placeholder="Nota 1" required>
+          <input name="nota2" type="number" min="0" max="10" step="0.01" placeholder="Nota 2" required>
+          <input name="nota3" type="number" min="0" max="10" step="0.01" placeholder="Nota 3" required>
+        </div>
+        <label for="faltas">Número de faltas</label>
+        <input id="faltas" name="faltas" type="number" min="0" step="1" placeholder="Ej. 2" required>
+        <button class="primary" type="submit">＋ Agregar estudiante</button>
+      </form>
+      <div class="actions">
+        <form method="POST" action="{{ url_for('limpiar') }}" onsubmit="return confirm('¿Desea borrar todos los registros?');">
+          <button class="secondary" type="submit">Limpiar registros</button>
+        </form>
+      </div>
+      <p style="font-size:12px;color:#64748b;line-height:1.5;margin-bottom:0">
+        Criterios: aprueba con promedio desde 7; recuperación desde 5 hasta menos de 7;
+        reprueba por notas con menos de 5. Más de 10 faltas implica reprobación por faltas.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Resumen académico</h2>
+      <div class="stats">
+        <div class="stat"><small>Total</small><strong>{{ resumen.total }}</strong></div>
+        <div class="stat"><small>Aprobaron</small><strong>{{ resumen.aprobados }}</strong></div>
+        <div class="stat"><small>Reprobaron</small><strong>{{ resumen.reprobados }}</strong></div>
+        <div class="stat"><small>Recuperación</small><strong>{{ resumen.recuperacion }}</strong></div>
+      </div>
+      <h2>Estudiantes registrados</h2>
+      {% if estudiantes %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Estudiante</th><th>Nota 1</th><th>Nota 2</th><th>Nota 3</th>
+            <th>Faltas</th><th>Promedio</th><th>Resultado</th>
+          </tr></thead>
+          <tbody>
+          {% for e in estudiantes %}
+            <tr>
+              <td>{{ e.nombre }}</td><td>{{ "%.2f"|format(e.nota1) }}</td>
+              <td>{{ "%.2f"|format(e.nota2) }}</td><td>{{ "%.2f"|format(e.nota3) }}</td>
+              <td>{{ e.faltas }}</td><td><strong>{{ "%.2f"|format(e.promedio) }}</strong></td>
+              <td>
+                {% if e.estado == "Aprueba" %}
+                  <span class="status ok">{{ e.estado }}</span>
+                {% elif e.estado == "Recuperación" %}
+                  <span class="status recovery">{{ e.estado }}</span>
+                {% else %}
+                  <span class="status bad">{{ e.estado }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty">Todavía no hay estudiantes registrados. Complete el formulario para comenzar.</div>
+      {% endif %}
+    </section>
+  </div>
+</main>
+<footer>Sistema Académico · Proyecto educativo</footer>
+</body>
+</html>
